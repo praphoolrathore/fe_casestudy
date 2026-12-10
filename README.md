@@ -1,6 +1,6 @@
 # Front-End Case Study
 
-Multi-step React onboarding app built with Create React App, React Router v6, and Axios.
+Minimal 5-step React application built with Create React App, React Router v6, and Axios.
 
 ## Setup
 
