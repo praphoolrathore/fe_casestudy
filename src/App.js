@@ -1,22 +1,14 @@
 import React from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
+import Login from './components/Login';
 
-// Lecture 52 & 145: Functional component declaration with export default at the bottom.
-// Lecture 43: Routes maps URL paths to React elements.
+// Lecture 43: Routes maps each URL path to a React element.
 function App() {
   return (
     <Routes>
-      <Route
-        path="/"
-        element={
-          <div className="page-container">
-            <div className="card">
-              <h1 className="page-title">Case Study App</h1>
-              <p className="page-subtitle">Project foundation ready.</p>
-            </div>
-          </div>
-        }
-      />
+      <Route path="/" element={<Navigate to="/login" replace />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
   );
 }
