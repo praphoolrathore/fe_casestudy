@@ -10,6 +10,7 @@ body {
   line-height: 1.5;
 }
 
+/* Centered layout reserved for the Login page */
 .page-container {
   min-height: 100vh;
   display: flex;
@@ -28,21 +29,49 @@ body {
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
 }
 
-/* Overrides .card width for the users table on /welcome */
-.card-wide {
-  max-width: 900px;
+/* Full-page workspace layout for authenticated pages */
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
 
-.card-header {
+.app-header {
+  width: 100%;
+  background-color: #ffffff;
+  border-bottom: 1px solid #e5e7eb;
+  padding: 14px 28px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 8px;
 }
 
-.card-header .page-title {
-  margin: 0;
+.app-brand {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.app-main {
+  flex: 1;
+  width: 100%;
+  padding: 36px 24px;
+}
+
+.app-card {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 32px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+}
+
+/* Overrides .app-card width for the users table on /welcome */
+.app-card-wide {
+  max-width: 960px;
 }
 
 .page-title {
@@ -113,7 +142,7 @@ body {
 
 .btn {
   width: 100%;
-  padding: 10px 16px;
+  padding: 10px 20px;
   font-size: 1rem;
   font-weight: 600;
   color: #ffffff;
@@ -148,8 +177,8 @@ body {
 
 .btn-logout {
   width: auto;
-  padding: 6px 12px;
-  font-size: 0.85rem;
+  padding: 8px 16px;
+  font-size: 0.9rem;
   font-weight: 600;
   color: #374151;
   background-color: #f3f4f6;
@@ -215,7 +244,16 @@ body {
 }
 
 @media (max-width: 600px) {
-  .card {
+  .card,
+  .app-card {
+    padding: 20px 16px;
+  }
+
+  .app-header {
+    padding: 12px 16px;
+  }
+
+  .app-main {
     padding: 20px 16px;
   }
 

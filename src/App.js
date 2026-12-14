@@ -55,6 +55,21 @@ function StepGuard({ isAllowed, redirectTo, children }) {
   return children;
 }
 
+// Shared page shell for authenticated routes so Logout stays pinned at the top-right corner.
+function AuthenticatedLayout({ onLogout, children }) {
+  return (
+    <div className="app-shell">
+      <header className="app-header">
+        <span className="app-brand">Front-End Case Study</span>
+        <button type="button" className="btn-logout" onClick={onLogout}>
+          Logout
+        </button>
+      </header>
+      <main className="app-main">{children}</main>
+    </div>
+  );
+}
+
 function App() {
   const [flowState, setFlowState] = useState(loadFlowState);
   const navigate = useNavigate();
@@ -118,11 +133,12 @@ function App() {
         path="/user-details"
         element={
           <StepGuard isAllowed={canAccessUserDetails} redirectTo={fallbackRoute}>
-            <UserDetails
-              initialValues={flowState.userDetails}
-              onSaveUserDetails={handleSaveUserDetails}
-              onLogout={handleLogout}
-            />
+            <AuthenticatedLayout onLogout={handleLogout}>
+              <UserDetails
+                initialValues={flowState.userDetails}
+                onSaveUserDetails={handleSaveUserDetails}
+              />
+            </AuthenticatedLayout>
           </StepGuard>
         }
       />
@@ -130,11 +146,12 @@ function App() {
         path="/welcome"
         element={
           <StepGuard isAllowed={canAccessWelcome} redirectTo={fallbackRoute}>
-            <Welcome
-              userDetails={flowState.userDetails}
-              onCompleteWelcome={handleCompleteWelcome}
-              onLogout={handleLogout}
-            />
+            <AuthenticatedLayout onLogout={handleLogout}>
+              <Welcome
+                userDetails={flowState.userDetails}
+                onCompleteWelcome={handleCompleteWelcome}
+              />
+            </AuthenticatedLayout>
           </StepGuard>
         }
       />
@@ -142,7 +159,9 @@ function App() {
         path="/thank-you"
         element={
           <StepGuard isAllowed={canAccessThankYou} redirectTo={fallbackRoute}>
-            <ThankYou userDetails={flowState.userDetails} onLogout={handleLogout} />
+            <AuthenticatedLayout onLogout={handleLogout}>
+              <ThankYou userDetails={flowState.userDetails} />
+            </AuthenticatedLayout>
           </StepGuard>
         }
       />

@@ -5,7 +5,7 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_REGEX = /^\d{10}$/;
 const MIN_NAME_LENGTH = 3;
 
-function UserDetails({ initialValues, onSaveUserDetails, onLogout }) {
+function UserDetails({ initialValues, onSaveUserDetails }) {
   // Seed from saved values so navigating back doesn't clear the form.
   const [fullName, setFullName] = useState(initialValues?.fullName || '');
   const [email, setEmail] = useState(initialValues?.email || '');
@@ -86,78 +86,69 @@ function UserDetails({ initialValues, onSaveUserDetails, onLogout }) {
   };
 
   return (
-    <div className="page-container">
-      <div className="card">
-        <div className="card-header">
-          <h1 className="page-title">User Details</h1>
-          {onLogout && (
-            <button type="button" className="btn-logout" onClick={onLogout}>
-              Logout
-            </button>
+    <div className="app-card">
+      <h1 className="page-title">User Details</h1>
+      <p className="page-subtitle">Please enter your details to continue.</p>
+
+      <form onSubmit={handleSubmit} noValidate>
+        <div className="form-group">
+          <label className="form-label" htmlFor="user-full-name">
+            Full Name
+          </label>
+          <input
+            id="user-full-name"
+            type="text"
+            className={`form-input ${touched.fullName && fullNameError ? 'form-input-error' : ''}`}
+            value={fullName}
+            onChange={handleFullNameChange}
+            onBlur={handleBlur('fullName')}
+            placeholder="Test Rathore"
+          />
+          {touched.fullName && fullNameError && (
+            <p className="error-text">{fullNameError}</p>
           )}
         </div>
-        <p className="page-subtitle">Please enter your details to continue.</p>
 
-        <form onSubmit={handleSubmit} noValidate>
-          <div className="form-group">
-            <label className="form-label" htmlFor="user-full-name">
-              Full Name
-            </label>
-            <input
-              id="user-full-name"
-              type="text"
-              className={`form-input ${touched.fullName && fullNameError ? 'form-input-error' : ''}`}
-              value={fullName}
-              onChange={handleFullNameChange}
-              onBlur={handleBlur('fullName')}
-              placeholder="Test Rathore"
-            />
-            {touched.fullName && fullNameError && (
-              <p className="error-text">{fullNameError}</p>
-            )}
-          </div>
+        <div className="form-group">
+          <label className="form-label" htmlFor="user-email">
+            Email
+          </label>
+          <input
+            id="user-email"
+            type="email"
+            className={`form-input ${touched.email && emailError ? 'form-input-error' : ''}`}
+            value={email}
+            onChange={handleEmailChange}
+            onBlur={handleBlur('email')}
+            placeholder="rathore@gmail.com"
+          />
+          {touched.email && emailError && (
+            <p className="error-text">{emailError}</p>
+          )}
+        </div>
 
-          <div className="form-group">
-            <label className="form-label" htmlFor="user-email">
-              Email
-            </label>
-            <input
-              id="user-email"
-              type="email"
-              className={`form-input ${touched.email && emailError ? 'form-input-error' : ''}`}
-              value={email}
-              onChange={handleEmailChange}
-              onBlur={handleBlur('email')}
-              placeholder="rathore@gmail.com"
-            />
-            {touched.email && emailError && (
-              <p className="error-text">{emailError}</p>
-            )}
-          </div>
+        <div className="form-group">
+          <label className="form-label" htmlFor="user-phone">
+            Phone
+          </label>
+          <input
+            id="user-phone"
+            type="tel"
+            className={`form-input ${touched.phone && phoneError ? 'form-input-error' : ''}`}
+            value={phone}
+            onChange={handlePhoneChange}
+            onBlur={handleBlur('phone')}
+            placeholder="9876543210"
+          />
+          {touched.phone && phoneError && (
+            <p className="error-text">{phoneError}</p>
+          )}
+        </div>
 
-          <div className="form-group">
-            <label className="form-label" htmlFor="user-phone">
-              Phone
-            </label>
-            <input
-              id="user-phone"
-              type="tel"
-              className={`form-input ${touched.phone && phoneError ? 'form-input-error' : ''}`}
-              value={phone}
-              onChange={handlePhoneChange}
-              onBlur={handleBlur('phone')}
-              placeholder="9876543210"
-            />
-            {touched.phone && phoneError && (
-              <p className="error-text">{phoneError}</p>
-            )}
-          </div>
-
-          <button type="submit" className="btn" disabled={!isFormValid}>
-            Submit
-          </button>
-        </form>
-      </div>
+        <button type="submit" className="btn btn-auto" disabled={!isFormValid}>
+          Submit
+        </button>
+      </form>
     </div>
   );
 }

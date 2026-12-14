@@ -3,7 +3,7 @@ import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { getUsers } from '../services/api';
 
-function Welcome({ userDetails, onCompleteWelcome, onLogout }) {
+function Welcome({ userDetails, onCompleteWelcome }) {
     const [users, setUsers] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -59,77 +59,68 @@ function Welcome({ userDetails, onCompleteWelcome, onLogout }) {
     };
 
     return (
-        <div className="page-container">
-            <div className="card card-wide">
-                <div className="card-header">
-                    <h1 className="page-title">
-                        {userDetails?.fullName ? `Welcome, ${userDetails.fullName}` : 'Welcome'}
-                    </h1>
-                    {onLogout && (
-                        <button type="button" className="btn-logout" onClick={onLogout}>
-                            Logout
-                        </button>
-                    )}
+        <div className="app-card app-card-wide">
+            <h1 className="page-title">
+                {userDetails?.fullName ? `Welcome, ${userDetails.fullName}` : 'Welcome'}
+            </h1>
+
+            {userDetails && (
+                <div className="user-summary">
+                    <strong>Submitted Details:</strong> {userDetails.fullName} | {userDetails.email} |{' '}
+                    {userDetails.phone}
                 </div>
+            )}
 
-                {userDetails && (
-                    <div className="user-summary">
-                        <strong>Submitted Details:</strong> {userDetails.fullName} | {userDetails.email} |{' '}
-                        {userDetails.phone}
-                    </div>
-                )}
+            {loading && <p className="status-text">Loading...</p>}
 
-                {loading && <p className="status-text">Loading...</p>}
+            {!loading && error && <p className="error-text">{error}</p>}
 
-                {!loading && error && <p className="error-text">{error}</p>}
-
-                {!loading && !error && (
-                    <div className="table-wrapper">
-                        <table className="users-table">
-                            <thead>
-                                <tr>
-                                    <th>ID</th>
-                                    <th>Name</th>
-                                    <th>Username</th>
-                                    <th>Email</th>
-                                    <th>Phone</th>
+            {!loading && !error && (
+                <div className="table-wrapper">
+                    <table className="users-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Username</th>
+                                <th>Email</th>
+                                <th>Phone</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {users.map((user) => (
+                                <tr key={user.id}>
+                                    <td>{user.id}</td>
+                                    <td>{user.name}</td>
+                                    <td>{user.username}</td>
+                                    <td>{user.email}</td>
+                                    <td>{user.phone}</td>
                                 </tr>
-                            </thead>
-                            <tbody>
-                                {users.map((user) => (
-                                    <tr key={user.id}>
-                                        <td>{user.id}</td>
-                                        <td>{user.name}</td>
-                                        <td>{user.username}</td>
-                                        <td>{user.email}</td>
-                                        <td>{user.phone}</td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                )}
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            )}
 
-                <div className="action-row">
-                    {!loading && error && (
-                        <button
-                            type="button"
-                            className="btn btn-secondary"
-                            onClick={handleRetry}
-                        >
-                            Retry
-                        </button>
-                    )}
-
+            <div className="action-row">
+                {!loading && error && (
                     <button
                         type="button"
-                        className="btn btn-auto"
-                        onClick={handleNext}
-                        disabled={loading || Boolean(error)}
+                        className="btn btn-secondary"
+                        onClick={handleRetry}
                     >
-                        Next
+                        Retry
                     </button>
-                </div>
+                )}
+
+                <button
+                    type="button"
+                    className="btn btn-auto"
+                    onClick={handleNext}
+                    disabled={loading || Boolean(error)}
+                >
+                    Next
+                </button>
             </div>
         </div>
     );
