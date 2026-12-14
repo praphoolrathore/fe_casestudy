@@ -1,17 +1,15 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-// Lecture 163 & 194: SCREAMING_SNAKE_CASE constants for validation rules.
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_REGEX = /^\d{10}$/;
 const MIN_NAME_LENGTH = 3;
 
-// Lecture 52 & 145: Functional component declaration with export default at the bottom.
-function UserDetails() {
-  // Lecture 51 & 59: Separate useState hooks for each form field and touched flags.
-  const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
+function UserDetails({ initialValues, onSaveUserDetails, onLogout }) {
+  // Seed from saved values so navigating back doesn't clear the form.
+  const [fullName, setFullName] = useState(initialValues?.fullName || '');
+  const [email, setEmail] = useState(initialValues?.email || '');
+  const [phone, setPhone] = useState(initialValues?.phone || '');
   const [touched, setTouched] = useState({
     fullName: false,
     email: false,
@@ -20,7 +18,6 @@ function UserDetails() {
 
   const navigate = useNavigate();
 
-  // Compute inline validation errors directly from state on each render.
   let fullNameError = '';
   if (!fullName.trim()) {
     fullNameError = 'Full Name is required.';
@@ -44,7 +41,6 @@ function UserDetails() {
 
   const isFormValid = !fullNameError && !emailError && !phoneError;
 
-  // Lecture 51 & 59: Arrow-function event handlers update controlled input values.
   const handleFullNameChange = (event) => {
     setFullName(event.target.value);
     if (!touched.fullName) {
@@ -66,7 +62,6 @@ function UserDetails() {
     }
   };
 
-  // Lecture 60 & 158: Curried double-arrow handler so onBlur does not execute during render.
   const handleBlur = (field) => () => {
     setTouched({ ...touched, [field]: true });
   };
@@ -79,13 +74,28 @@ function UserDetails() {
       return;
     }
 
+    if (onSaveUserDetails) {
+      onSaveUserDetails({
+        fullName: fullName.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+      });
+    }
+
     navigate('/welcome');
   };
 
   return (
     <div className="page-container">
       <div className="card">
-        <h1 className="page-title">User Details</h1>
+        <div className="card-header">
+          <h1 className="page-title">User Details</h1>
+          {onLogout && (
+            <button type="button" className="btn-logout" onClick={onLogout}>
+              Logout
+            </button>
+          )}
+        </div>
         <p className="page-subtitle">Please enter your details to continue.</p>
 
         <form onSubmit={handleSubmit} noValidate>
@@ -100,7 +110,7 @@ function UserDetails() {
               value={fullName}
               onChange={handleFullNameChange}
               onBlur={handleBlur('fullName')}
-              placeholder="Jane Doe"
+              placeholder="Test Rathore"
             />
             {touched.fullName && fullNameError && (
               <p className="error-text">{fullNameError}</p>
@@ -118,7 +128,7 @@ function UserDetails() {
               value={email}
               onChange={handleEmailChange}
               onBlur={handleBlur('email')}
-              placeholder="jane@example.com"
+              placeholder="rathore@gmail.com"
             />
             {touched.email && emailError && (
               <p className="error-text">{emailError}</p>

@@ -1,6 +1,6 @@
 # Front-End Case Study
 
-Minimal 5-step React application built with Create React App, React Router v6, and Axios.
+Minimal 4-step React application built with Create React App, React Router v6, and Axios.
 
 ## Setup
 
@@ -27,5 +27,4 @@ Minimal 5-step React application built with Create React App, React Router v6, a
 | `/login` | Login | Hardcoded demo credentials (`demo@example.com` / `Password123`) with inline validation |
 | `/user-details` | User Details | 3-field form (`Full Name`, `Email`, `Phone`) with inline validation |
 | `/welcome` | Welcome | Axios `GET` from JSONPlaceholder `/users` rendered as a table |
-| `/next` | Next | Short message and `Continue` button |
 | `/thank-you` | Thank You | Final confirmation page |

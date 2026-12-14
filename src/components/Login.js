@@ -1,23 +1,19 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-// Lecture 163 & 194: Module-level constants use SCREAMING_SNAKE_CASE.
-const DEMO_EMAIL = 'demo@example.com';
+const DEMO_EMAIL = 'rahul@gmail.com';
 const DEMO_PASSWORD = 'Password123';
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// Lecture 52 & 145: Functional component declaration with export default at the bottom.
-function Login() {
-  // Lecture 51 & 59: Multiple useState hooks keep each piece of form state separate.
+function Login({ onLoginSuccess }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  // Delay showing field errors until the user edits or blurs an input.
   const [touched, setTouched] = useState({ email: false, password: false });
   const [authError, setAuthError] = useState('');
 
-  // React Router v6 hook for programmatic navigation after login succeeds.
   const navigate = useNavigate();
 
-  // Compute inline field validation errors from current state.
   let emailError = '';
   if (!email.trim()) {
     emailError = 'Email is required.';
@@ -32,7 +28,6 @@ function Login() {
 
   const isFormValid = !emailError && !passwordError;
 
-  // Lecture 51 & 59: Arrow-function event handlers update controlled input state.
   const handleEmailChange = (event) => {
     setEmail(event.target.value);
     setAuthError('');
@@ -50,12 +45,10 @@ function Login() {
   };
 
   const handleBlur = (field) => () => {
-    // Lecture 60 & 158: Curried double-arrow handler avoids calling setState during render.
     setTouched({ ...touched, [field]: true });
   };
 
   const handleSubmit = (event) => {
-    // Prevent default browser form submission, which would reload the page (Lecture 44).
     event.preventDefault();
     setTouched({ email: true, password: true });
 
@@ -63,7 +56,11 @@ function Login() {
       return;
     }
 
+    // Trim email only so accidental spaces in password don't silently pass.
     if (email.trim() === DEMO_EMAIL && password === DEMO_PASSWORD) {
+      if (onLoginSuccess) {
+        onLoginSuccess();
+      }
       navigate('/user-details');
     } else {
       setAuthError('Invalid email or password. Use the demo credentials above.');
@@ -76,15 +73,15 @@ function Login() {
         <h1 className="page-title">Login</h1>
         <p className="page-subtitle">Sign in to continue to user details.</p>
 
-        <div className="demo-hint">
+        {/* <div className="demo-hint">
           <strong>Demo Credentials:</strong>
           <div>Email: {DEMO_EMAIL}</div>
           <div>Password: {DEMO_PASSWORD}</div>
-        </div>
+        </div> */}
 
-        {/* Lecture 79: Conditional error rendering using && / ternary */}
         {authError && <div className="form-error-banner">{authError}</div>}
 
+        {/* Disable native browser tooltips so inline validation messages stay consistent. */}
         <form onSubmit={handleSubmit} noValidate>
           <div className="form-group">
             <label className="form-label" htmlFor="login-email">
@@ -97,7 +94,7 @@ function Login() {
               value={email}
               onChange={handleEmailChange}
               onBlur={handleBlur('email')}
-              placeholder="demo@example.com"
+              placeholder="rahul@gmail.com"
             />
             {touched.email && emailError && (
               <p className="error-text">{emailError}</p>

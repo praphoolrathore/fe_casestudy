@@ -1,85 +1,138 @@
 import React, { useState, useEffect } from 'react';
+import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { getUsers } from '../services/api';
 
-// Lecture 52 & 145: Functional component declaration with export default at the bottom.
-function Welcome() {
-  // Lecture 51 & 59: Separate useState hooks for API data, loading status, and error text.
-  const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+function Welcome({ userDetails, onCompleteWelcome, onLogout }) {
+    const [users, setUsers] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+    const [retryCount, setRetryCount] = useState(0);
 
-  const navigate = useNavigate();
+    const navigate = useNavigate();
 
-  // Lecture 52 & 54: Empty dependency array [] runs the fetch once after initial render,
-  // avoiding an infinite re-render loop.
-  useEffect(() => {
-    // Lecture 141: async/await with try/catch handles asynchronous Promises cleanly.
-    const fetchUsers = async () => {
-      try {
-        const data = await getUsers();
-        setUsers(data);
-      } catch (err) {
-        setError('Failed to load users.');
-      } finally {
-        setLoading(false);
-      }
+    useEffect(() => {
+        const controller = new AbortController();
+
+        const fetchUsers = async () => {
+            setLoading(true);
+            setError('');
+
+            try {
+                const data = await getUsers(controller.signal);
+                if (!controller.signal.aborted) {
+                    setUsers(Array.isArray(data) ? data : []);
+                }
+            } catch (err) {
+                // Ignore cancellations triggered by unmount or retry.
+                if (axios.isCancel(err) || controller.signal.aborted) {
+                    return;
+                }
+                setError('Failed to load users.');
+            } finally {
+                if (!controller.signal.aborted) {
+                    setLoading(false);
+                }
+            }
+        };
+
+        fetchUsers();
+
+        // Cancel any in-flight request on unmount or before starting a retry.
+        return () => {
+            controller.abort();
+        };
+    }, [retryCount]);
+
+    const handleRetry = () => {
+        setRetryCount((prev) => prev + 1);
     };
 
-    fetchUsers();
-  }, []);
+    const handleNext = () => {
+        if (loading || error) {
+            return;
+        }
+        if (onCompleteWelcome) {
+            onCompleteWelcome();
+        }
+        navigate('/thank-you');
+    };
 
-  const handleNext = () => {
-    navigate('/next');
-  };
+    return (
+        <div className="page-container">
+            <div className="card card-wide">
+                <div className="card-header">
+                    <h1 className="page-title">
+                        {userDetails?.fullName ? `Welcome, ${userDetails.fullName}` : 'Welcome'}
+                    </h1>
+                    {onLogout && (
+                        <button type="button" className="btn-logout" onClick={onLogout}>
+                            Logout
+                        </button>
+                    )}
+                </div>
 
-  return (
-    <div className="page-container">
-      <div className="card card-wide">
-        <h1 className="page-title">Welcome</h1>
+                {userDetails && (
+                    <div className="user-summary">
+                        <strong>Submitted Details:</strong> {userDetails.fullName} | {userDetails.email} |{' '}
+                        {userDetails.phone}
+                    </div>
+                )}
 
-        {loading && <p className="status-text">Loading...</p>}
+                {loading && <p className="status-text">Loading...</p>}
 
-        {!loading && error && <p className="error-text">{error}</p>}
+                {!loading && error && <p className="error-text">{error}</p>}
 
-        {!loading && !error && (
-          <div className="table-wrapper">
-            <table className="users-table">
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>Name</th>
-                  <th>Username</th>
-                  <th>Email</th>
-                  <th>Phone</th>
-                </tr>
-              </thead>
-              <tbody>
-                {/* Lecture 19 & 53: .map() renders each item with a unique key prop */}
-                {users.map((user) => (
-                  <tr key={user.id}>
-                    <td>{user.id}</td>
-                    <td>{user.name}</td>
-                    <td>{user.username}</td>
-                    <td>{user.email}</td>
-                    <td>{user.phone}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+                {!loading && !error && (
+                    <div className="table-wrapper">
+                        <table className="users-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>Username</th>
+                                    <th>Email</th>
+                                    <th>Phone</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {users.map((user) => (
+                                    <tr key={user.id}>
+                                        <td>{user.id}</td>
+                                        <td>{user.name}</td>
+                                        <td>{user.username}</td>
+                                        <td>{user.email}</td>
+                                        <td>{user.phone}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
 
-        <button
-          type="button"
-          className="btn btn-auto"
-          onClick={handleNext}
-        >
-          Next
-        </button>
-      </div>
-    </div>
-  );
+                <div className="action-row">
+                    {!loading && error && (
+                        <button
+                            type="button"
+                            className="btn btn-secondary"
+                            onClick={handleRetry}
+                        >
+                            Retry
+                        </button>
+                    )}
+
+                    <button
+                        type="button"
+                        className="btn btn-auto"
+                        onClick={handleNext}
+                        disabled={loading || Boolean(error)}
+                    >
+                        Next
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
 }
 
 export default Welcome;
