@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
-import { getSavedUserDetails } from '../services/api';
+import { getUsers } from '../services/api';
 
 function Welcome({ userDetails, onCompleteWelcome }) {
-  const [submissions, setSubmissions] = useState([]);
+  const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [retryCount, setRetryCount] = useState(0);
@@ -13,24 +13,24 @@ function Welcome({ userDetails, onCompleteWelcome }) {
   useEffect(() => {
     const controller = new AbortController();
 
-    const fetchDetails = async () => {
+    const fetchUsers = async () => {
       setLoading(true);
       setError('');
       try {
-        const data = await getSavedUserDetails(controller.signal);
+        const data = await getUsers(controller.signal);
         if (!controller.signal.aborted) {
-          setSubmissions(Array.isArray(data?.details) ? data.details : []);
+          setUsers(Array.isArray(data) ? data : []);
         }
       } catch (err) {
         if (!axios.isCancel(err) && !controller.signal.aborted) {
-          setError(err?.response?.data?.message || 'Failed to load saved submissions.');
+          setError('Failed to load users.');
         }
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
     };
 
-    fetchDetails();
+    fetchUsers();
     return () => controller.abort();
   }, [retryCount]);
 
@@ -47,37 +47,34 @@ function Welcome({ userDetails, onCompleteWelcome }) {
 
       {userDetails && (
         <div className="user-summary">
-          <strong>Latest Submission:</strong> {userDetails.fullName} | {userDetails.email} |{' '}
+          <strong>Submitted Details:</strong> {userDetails.fullName} | {userDetails.email} |{' '}
           {userDetails.phone}
         </div>
       )}
 
       {loading && <p className="status-text">Loading...</p>}
       {!loading && error && <p className="error-text">{error}</p>}
-      {!loading && !error && submissions.length === 0 && (
-        <p className="status-text">No saved user details found yet.</p>
-      )}
 
-      {!loading && !error && submissions.length > 0 && (
+      {!loading && !error && (
         <div className="table-wrapper">
           <table className="users-table">
             <thead>
               <tr>
                 <th>ID</th>
-                <th>Full Name</th>
+                <th>Name</th>
+                <th>Username</th>
                 <th>Email</th>
                 <th>Phone</th>
-                <th>Saved At</th>
               </tr>
             </thead>
             <tbody>
-              {submissions.map((item) => (
-                <tr key={item.id}>
-                  <td>{item.id}</td>
-                  <td>{item.fullName}</td>
-                  <td>{item.email}</td>
-                  <td>{item.phone}</td>
-                  <td>{item.createdAt}</td>
+              {users.map((user) => (
+                <tr key={user.id}>
+                  <td>{user.id}</td>
+                  <td>{user.name}</td>
+                  <td>{user.username}</td>
+                  <td>{user.email}</td>
+                  <td>{user.phone}</td>
                 </tr>
               ))}
             </tbody>

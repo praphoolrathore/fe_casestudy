@@ -36,7 +36,11 @@ api.interceptors.response.use(
 export const registerUser = (data) => api.post('/auth/register', data).then((r) => r.data);
 export const loginUser = (data) => api.post('/auth/login', data).then((r) => r.data);
 export const saveUserDetails = (data) => api.post('/user-details', data).then((r) => r.data);
-export const getSavedUserDetails = (signal) =>
-  api.get('/user-details', { signal }).then((r) => r.data);
+
+// Fetch public demo users separately so the backend JWT is not sent to a third-party domain.
+export const getUsers = (signal) =>
+  axios
+    .get('https://jsonplaceholder.typicode.com/users', { signal, timeout: 10000 })
+    .then((r) => r.data);
 
 export default api;

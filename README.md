@@ -27,5 +27,5 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | `/register` | Register | Create an account (`POST /api/auth/register`) and redirect to `/login` |
 | `/login` | Login | JWT sign-in (`POST /api/auth/login`) with inline validation |
 | `/user-details` | User Details | Protected form saved to SQLite (`POST /api/user-details`) |
-| `/welcome` | Welcome | Protected SQLite submissions table (`GET /api/user-details`) |
+| `/welcome` | Welcome | Axios `GET` from JSONPlaceholder `/users` rendered as a table |
 | `/thank-you` | Thank You | Final confirmation page |
