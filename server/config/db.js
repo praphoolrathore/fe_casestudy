@@ -42,10 +42,22 @@ async function initDb() {
       full_name TEXT NOT NULL,
       email TEXT NOT NULL,
       phone TEXT NOT NULL,
+      city TEXT NOT NULL DEFAULT '',
+      role TEXT NOT NULL DEFAULT '',
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     )
   `);
+
+  // Add new columns safely if database.sqlite already existed before this update.
+  const cols = await all('PRAGMA table_info(user_details)');
+  const colNames = cols.map((c) => c.name);
+  if (!colNames.includes('city')) {
+    await run("ALTER TABLE user_details ADD COLUMN city TEXT NOT NULL DEFAULT ''");
+  }
+  if (!colNames.includes('role')) {
+    await run("ALTER TABLE user_details ADD COLUMN role TEXT NOT NULL DEFAULT ''");
+  }
 }
 
 module.exports = { run, get, all, initDb };

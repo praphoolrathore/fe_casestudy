@@ -47,8 +47,10 @@ function Welcome({ userDetails, onCompleteWelcome }) {
 
       {userDetails && (
         <div className="user-summary">
-          <strong>Submitted Details:</strong> {userDetails.fullName} | {userDetails.email} |{' '}
-          {userDetails.phone}
+          <strong>Submitted Details:</strong>{' '}
+          {[userDetails.fullName, userDetails.email, userDetails.phone, userDetails.city, userDetails.role]
+            .filter(Boolean)
+            .join(' | ')}
         </div>
       )}
 

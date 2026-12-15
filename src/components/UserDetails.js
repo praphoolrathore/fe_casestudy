@@ -9,6 +9,8 @@ function UserDetails({ initialValues, onSaveUserDetails }) {
   const [values, setValues] = useState({
     fullName: initialValues?.fullName || '',
     phone: initialValues?.phone || '',
+    city: initialValues?.city || '',
+    role: initialValues?.role || '',
   });
   const [touched, setTouched] = useState({});
   const [submitError, setSubmitError] = useState('');
@@ -24,7 +26,17 @@ function UserDetails({ initialValues, onSaveUserDetails }) {
     : !PHONE_REGEX.test(values.phone.trim())
     ? 'Phone number must be exactly 10 digits.'
     : '';
-  const isFormValid = !fullNameError && !phoneError;
+  const cityError = !values.city.trim()
+    ? 'City is required.'
+    : values.city.trim().length < 2
+    ? 'City must be at least 2 characters.'
+    : '';
+  const roleError = !values.role.trim()
+    ? 'Role is required.'
+    : values.role.trim().length < 2
+    ? 'Role must be at least 2 characters.'
+    : '';
+  const isFormValid = !fullNameError && !phoneError && !cityError && !roleError;
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -39,7 +51,7 @@ function UserDetails({ initialValues, onSaveUserDetails }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setTouched({ fullName: true, phone: true });
+    setTouched({ fullName: true, phone: true, city: true, role: true });
     if (!isFormValid || submitting) return;
 
     setSubmitting(true);
@@ -48,6 +60,8 @@ function UserDetails({ initialValues, onSaveUserDetails }) {
       const res = await saveUserDetails({
         fullName: values.fullName.trim(),
         phone: values.phone.trim(),
+        city: values.city.trim(),
+        role: values.role.trim(),
       });
       onSaveUserDetails(res.details);
       navigate('/welcome');
@@ -94,6 +108,36 @@ function UserDetails({ initialValues, onSaveUserDetails }) {
             placeholder="9876543210"
           />
           {touched.phone && phoneError && <p className="error-text">{phoneError}</p>}
+        </div>
+
+        <div className="form-group">
+          <label className="form-label" htmlFor="user-city">City</label>
+          <input
+            id="user-city"
+            name="city"
+            type="text"
+            className={`form-input ${touched.city && cityError ? 'form-input-error' : ''}`}
+            value={values.city}
+            onChange={handleChange}
+            onBlur={handleBlur}
+            placeholder="Bengaluru"
+          />
+          {touched.city && cityError && <p className="error-text">{cityError}</p>}
+        </div>
+
+        <div className="form-group">
+          <label className="form-label" htmlFor="user-role">Role</label>
+          <input
+            id="user-role"
+            name="role"
+            type="text"
+            className={`form-input ${touched.role && roleError ? 'form-input-error' : ''}`}
+            value={values.role}
+            onChange={handleChange}
+            onBlur={handleBlur}
+            placeholder="Software Intern"
+          />
+          {touched.role && roleError && <p className="error-text">{roleError}</p>}
         </div>
 
         <button type="submit" className="btn btn-auto" disabled={!isFormValid || submitting}>
