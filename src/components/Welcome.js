@@ -8,7 +8,6 @@ function Welcome({ userDetails, onCompleteWelcome }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [retryCount, setRetryCount] = useState(0);
-
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -17,44 +16,26 @@ function Welcome({ userDetails, onCompleteWelcome }) {
     const fetchDetails = async () => {
       setLoading(true);
       setError('');
-
       try {
         const data = await getSavedUserDetails(controller.signal);
         if (!controller.signal.aborted) {
           setSubmissions(Array.isArray(data?.details) ? data.details : []);
         }
       } catch (err) {
-        // Ignore cancellations triggered by unmount or retry.
-        if (axios.isCancel(err) || controller.signal.aborted) {
-          return;
+        if (!axios.isCancel(err) && !controller.signal.aborted) {
+          setError(err?.response?.data?.message || 'Failed to load saved submissions.');
         }
-        setError(err?.response?.data?.message || 'Failed to load saved submissions.');
       } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
 
     fetchDetails();
-
-    // Cancel any in-flight request on unmount or before starting a retry.
-    return () => {
-      controller.abort();
-    };
+    return () => controller.abort();
   }, [retryCount]);
 
-  const handleRetry = () => {
-    setRetryCount((prev) => prev + 1);
-  };
-
   const handleNext = () => {
-    if (loading || error) {
-      return;
-    }
-    if (onCompleteWelcome) {
-      onCompleteWelcome();
-    }
+    onCompleteWelcome();
     navigate('/thank-you');
   };
 
@@ -72,9 +53,7 @@ function Welcome({ userDetails, onCompleteWelcome }) {
       )}
 
       {loading && <p className="status-text">Loading...</p>}
-
       {!loading && error && <p className="error-text">{error}</p>}
-
       {!loading && !error && submissions.length === 0 && (
         <p className="status-text">No saved user details found yet.</p>
       )}
@@ -108,15 +87,10 @@ function Welcome({ userDetails, onCompleteWelcome }) {
 
       <div className="action-row">
         {!loading && error && (
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={handleRetry}
-          >
+          <button type="button" className="btn btn-secondary" onClick={() => setRetryCount((c) => c + 1)}>
             Retry
           </button>
         )}
-
         <button
           type="button"
           className="btn btn-auto"

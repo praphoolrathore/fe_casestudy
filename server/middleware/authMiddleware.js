@@ -2,11 +2,8 @@ const jwt = require('jsonwebtoken');
 
 function authMiddleware(req, res, next) {
   const authHeader = req.headers.authorization || '';
-  if (!authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({ message: 'Authentication required.' });
-  }
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
 
-  const token = authHeader.slice(7).trim();
   if (!token) {
     return res.status(401).json({ message: 'Authentication required.' });
   }

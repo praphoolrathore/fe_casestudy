@@ -5,72 +5,46 @@ import { loginUser } from '../services/api';
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function Login({ onLoginSuccess }) {
-  const location = useLocation();
-  const initialEmail = location.state?.email || '';
-  const noticeMessage = location.state?.message || '';
+  const { state } = useLocation();
+  const navigate = useNavigate();
 
-  const [email, setEmail] = useState(initialEmail);
-  const [password, setPassword] = useState('');
-  // Delay showing field errors until the user edits or blurs an input.
-  const [touched, setTouched] = useState({ email: false, password: false });
+  const [values, setValues] = useState({ email: state?.email || '', password: '' });
+  const [touched, setTouched] = useState({});
   const [authError, setAuthError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const navigate = useNavigate();
-
-  let emailError = '';
-  if (!email.trim()) {
-    emailError = 'Email is required.';
-  } else if (!EMAIL_REGEX.test(email.trim())) {
-    emailError = 'Enter a valid email address.';
-  }
-
-  let passwordError = '';
-  if (!password.trim()) {
-    passwordError = 'Password is required.';
-  }
-
+  const emailError = !values.email.trim()
+    ? 'Email is required.'
+    : !EMAIL_REGEX.test(values.email.trim())
+    ? 'Enter a valid email address.'
+    : '';
+  const passwordError = !values.password.trim() ? 'Password is required.' : '';
   const isFormValid = !emailError && !passwordError;
 
-  const handleEmailChange = (event) => {
-    setEmail(event.target.value);
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setValues((prev) => ({ ...prev, [name]: value }));
+    setTouched((prev) => ({ ...prev, [name]: true }));
     setAuthError('');
-    if (!touched.email) {
-      setTouched((prev) => ({ ...prev, email: true }));
-    }
   };
 
-  const handlePasswordChange = (event) => {
-    setPassword(event.target.value);
-    setAuthError('');
-    if (!touched.password) {
-      setTouched((prev) => ({ ...prev, password: true }));
-    }
+  const handleBlur = (e) => {
+    setTouched((prev) => ({ ...prev, [e.target.name]: true }));
   };
 
-  const handleBlur = (field) => () => {
-    setTouched((prev) => ({ ...prev, [field]: true }));
-  };
-
-  const handleSubmit = async (event) => {
-    event.preventDefault();
+  const handleSubmit = async (e) => {
+    e.preventDefault();
     setTouched({ email: true, password: true });
-
-    if (!isFormValid || submitting) {
-      return;
-    }
+    if (!isFormValid || submitting) return;
 
     setSubmitting(true);
     setAuthError('');
-
     try {
-      const data = await loginUser({ email: email.trim(), password });
-      if (onLoginSuccess) {
-        onLoginSuccess({ token: data.token, user: data.user });
-      }
+      const data = await loginUser({ email: values.email.trim(), password: values.password });
+      onLoginSuccess({ token: data.token, user: data.user });
       navigate('/user-details');
     } catch (err) {
-      setAuthError(err?.response?.data?.message || 'Unable to sign in. Please try again.');
+      setAuthError(err?.response?.data?.message || 'Unable to sign in.');
     } finally {
       setSubmitting(false);
     }
@@ -82,48 +56,40 @@ function Login({ onLoginSuccess }) {
         <h1 className="page-title">Login</h1>
         <p className="page-subtitle">Sign in to continue to user details.</p>
 
-        {noticeMessage && !authError && (
-          <div className="form-success-banner">{noticeMessage}</div>
+        {state?.message && !authError && (
+          <div className="form-success-banner">{state.message}</div>
         )}
-
         {authError && <div className="form-error-banner">{authError}</div>}
 
-        {/* Disable native browser tooltips so inline validation messages stay consistent. */}
         <form onSubmit={handleSubmit} noValidate>
           <div className="form-group">
-            <label className="form-label" htmlFor="login-email">
-              Email
-            </label>
+            <label className="form-label" htmlFor="login-email">Email</label>
             <input
               id="login-email"
+              name="email"
               type="email"
               className={`form-input ${touched.email && emailError ? 'form-input-error' : ''}`}
-              value={email}
-              onChange={handleEmailChange}
-              onBlur={handleBlur('email')}
+              value={values.email}
+              onChange={handleChange}
+              onBlur={handleBlur}
               placeholder="you@example.com"
             />
-            {touched.email && emailError && (
-              <p className="error-text">{emailError}</p>
-            )}
+            {touched.email && emailError && <p className="error-text">{emailError}</p>}
           </div>
 
           <div className="form-group">
-            <label className="form-label" htmlFor="login-password">
-              Password
-            </label>
+            <label className="form-label" htmlFor="login-password">Password</label>
             <input
               id="login-password"
+              name="password"
               type="password"
               className={`form-input ${touched.password && passwordError ? 'form-input-error' : ''}`}
-              value={password}
-              onChange={handlePasswordChange}
-              onBlur={handleBlur('password')}
+              value={values.password}
+              onChange={handleChange}
+              onBlur={handleBlur}
               placeholder="Enter password"
             />
-            {touched.password && passwordError && (
-              <p className="error-text">{passwordError}</p>
-            )}
+            {touched.password && passwordError && <p className="error-text">{passwordError}</p>}
           </div>
 
           <button type="submit" className="btn" disabled={!isFormValid || submitting}>

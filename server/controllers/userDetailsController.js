@@ -2,7 +2,6 @@ const userDetailsModel = require('../models/userDetailsModel');
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_REGEX = /^\d{10}$/;
-const MIN_NAME_LENGTH = 3;
 
 async function createDetails(req, res, next) {
   try {
@@ -10,18 +9,8 @@ async function createDetails(req, res, next) {
     const email = String(req.body?.email || '').trim();
     const phone = String(req.body?.phone || '').trim();
 
-    if (fullName.length < MIN_NAME_LENGTH) {
-      return res
-        .status(400)
-        .json({ message: `Full Name must be at least ${MIN_NAME_LENGTH} characters.` });
-    }
-
-    if (!EMAIL_REGEX.test(email)) {
-      return res.status(400).json({ message: 'Enter a valid email address.' });
-    }
-
-    if (!PHONE_REGEX.test(phone)) {
-      return res.status(400).json({ message: 'Phone number must be exactly 10 digits.' });
+    if (fullName.length < 3 || !EMAIL_REGEX.test(email) || !PHONE_REGEX.test(phone)) {
+      return res.status(400).json({ message: 'Please provide valid name, email, and 10-digit phone.' });
     }
 
     const details = await userDetailsModel.create({
@@ -30,11 +19,7 @@ async function createDetails(req, res, next) {
       email,
       phone,
     });
-
-    return res.status(201).json({
-      message: 'User details saved.',
-      details,
-    });
+    return res.status(201).json({ details });
   } catch (err) {
     return next(err);
   }
@@ -49,7 +34,4 @@ async function getDetails(req, res, next) {
   }
 }
 
-module.exports = {
-  createDetails,
-  getDetails,
-};
+module.exports = { createDetails, getDetails };

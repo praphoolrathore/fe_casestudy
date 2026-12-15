@@ -3,97 +3,58 @@ import { Link, useNavigate } from 'react-router-dom';
 import { registerUser } from '../services/api';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MIN_PASSWORD_LENGTH = 6;
 
 function Register() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  // Delay showing field errors until the user edits or blurs an input.
-  const [touched, setTouched] = useState({
-    email: false,
-    password: false,
-    confirmPassword: false,
-  });
+  const navigate = useNavigate();
+  const [values, setValues] = useState({ email: '', password: '', confirmPassword: '' });
+  const [touched, setTouched] = useState({});
   const [apiError, setApiError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const navigate = useNavigate();
-
-  let emailError = '';
-  if (!email.trim()) {
-    emailError = 'Email is required.';
-  } else if (!EMAIL_REGEX.test(email.trim())) {
-    emailError = 'Enter a valid email address.';
-  }
-
-  let passwordError = '';
-  if (!password.trim()) {
-    passwordError = 'Password is required.';
-  } else if (password.trim().length < MIN_PASSWORD_LENGTH) {
-    passwordError = `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`;
-  }
-
-  let confirmError = '';
-  if (!confirmPassword) {
-    confirmError = 'Please confirm your password.';
-  } else if (confirmPassword !== password) {
-    confirmError = 'Passwords do not match.';
-  }
-
+  const emailError = !values.email.trim()
+    ? 'Email is required.'
+    : !EMAIL_REGEX.test(values.email.trim())
+    ? 'Enter a valid email address.'
+    : '';
+  const passwordError = !values.password.trim()
+    ? 'Password is required.'
+    : values.password.trim().length < 6
+    ? 'Password must be at least 6 characters.'
+    : '';
+  const confirmError = !values.confirmPassword
+    ? 'Please confirm your password.'
+    : values.confirmPassword !== values.password
+    ? 'Passwords do not match.'
+    : '';
   const isFormValid = !emailError && !passwordError && !confirmError;
 
-  const handleEmailChange = (event) => {
-    setEmail(event.target.value);
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setValues((prev) => ({ ...prev, [name]: value }));
+    setTouched((prev) => ({ ...prev, [name]: true }));
     setApiError('');
-    if (!touched.email) {
-      setTouched((prev) => ({ ...prev, email: true }));
-    }
   };
 
-  const handlePasswordChange = (event) => {
-    setPassword(event.target.value);
-    setApiError('');
-    if (!touched.password) {
-      setTouched((prev) => ({ ...prev, password: true }));
-    }
+  const handleBlur = (e) => {
+    setTouched((prev) => ({ ...prev, [e.target.name]: true }));
   };
 
-  const handleConfirmChange = (event) => {
-    setConfirmPassword(event.target.value);
-    setApiError('');
-    if (!touched.confirmPassword) {
-      setTouched((prev) => ({ ...prev, confirmPassword: true }));
-    }
-  };
-
-  const handleBlur = (field) => () => {
-    setTouched((prev) => ({ ...prev, [field]: true }));
-  };
-
-  const handleSubmit = async (event) => {
-    event.preventDefault();
+  const handleSubmit = async (e) => {
+    e.preventDefault();
     setTouched({ email: true, password: true, confirmPassword: true });
-
-    if (!isFormValid || submitting) {
-      return;
-    }
+    if (!isFormValid || submitting) return;
 
     setSubmitting(true);
     setApiError('');
-
     try {
-      const trimmedEmail = email.trim();
-      await registerUser({ email: trimmedEmail, password });
+      const email = values.email.trim();
+      await registerUser({ email, password: values.password });
       navigate('/login', {
         replace: true,
-        state: {
-          message: 'Registration successful. Please sign in.',
-          email: trimmedEmail,
-        },
+        state: { message: 'Registration successful. Please sign in.', email },
       });
     } catch (err) {
-      setApiError(err?.response?.data?.message || 'Registration failed. Please try again.');
+      setApiError(err?.response?.data?.message || 'Registration failed.');
     } finally {
       setSubmitting(false);
     }
@@ -109,55 +70,48 @@ function Register() {
 
         <form onSubmit={handleSubmit} noValidate>
           <div className="form-group">
-            <label className="form-label" htmlFor="register-email">
-              Email
-            </label>
+            <label className="form-label" htmlFor="register-email">Email</label>
             <input
               id="register-email"
+              name="email"
               type="email"
               className={`form-input ${touched.email && emailError ? 'form-input-error' : ''}`}
-              value={email}
-              onChange={handleEmailChange}
-              onBlur={handleBlur('email')}
+              value={values.email}
+              onChange={handleChange}
+              onBlur={handleBlur}
               placeholder="you@example.com"
             />
             {touched.email && emailError && <p className="error-text">{emailError}</p>}
           </div>
 
           <div className="form-group">
-            <label className="form-label" htmlFor="register-password">
-              Password
-            </label>
+            <label className="form-label" htmlFor="register-password">Password</label>
             <input
               id="register-password"
+              name="password"
               type="password"
               className={`form-input ${touched.password && passwordError ? 'form-input-error' : ''}`}
-              value={password}
-              onChange={handlePasswordChange}
-              onBlur={handleBlur('password')}
+              value={values.password}
+              onChange={handleChange}
+              onBlur={handleBlur}
               placeholder="At least 6 characters"
             />
-            {touched.password && passwordError && (
-              <p className="error-text">{passwordError}</p>
-            )}
+            {touched.password && passwordError && <p className="error-text">{passwordError}</p>}
           </div>
 
           <div className="form-group">
-            <label className="form-label" htmlFor="register-confirm-password">
-              Confirm Password
-            </label>
+            <label className="form-label" htmlFor="register-confirm">Confirm Password</label>
             <input
-              id="register-confirm-password"
+              id="register-confirm"
+              name="confirmPassword"
               type="password"
               className={`form-input ${touched.confirmPassword && confirmError ? 'form-input-error' : ''}`}
-              value={confirmPassword}
-              onChange={handleConfirmChange}
-              onBlur={handleBlur('confirmPassword')}
+              value={values.confirmPassword}
+              onChange={handleChange}
+              onBlur={handleBlur}
               placeholder="Re-enter password"
             />
-            {touched.confirmPassword && confirmError && (
-              <p className="error-text">{confirmError}</p>
-            )}
+            {touched.confirmPassword && confirmError && <p className="error-text">{confirmError}</p>}
           </div>
 
           <button type="submit" className="btn" disabled={!isFormValid || submitting}>

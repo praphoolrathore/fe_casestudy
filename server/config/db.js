@@ -7,10 +7,7 @@ const db = new sqlite3.Database(dbPath);
 function run(sql, params = []) {
   return new Promise((resolve, reject) => {
     db.run(sql, params, function onRun(err) {
-      if (err) {
-        reject(err);
-        return;
-      }
+      if (err) return reject(err);
       resolve({ lastID: this.lastID, changes: this.changes });
     });
   });
@@ -18,31 +15,18 @@ function run(sql, params = []) {
 
 function get(sql, params = []) {
   return new Promise((resolve, reject) => {
-    db.get(sql, params, (err, row) => {
-      if (err) {
-        reject(err);
-        return;
-      }
-      resolve(row || null);
-    });
+    db.get(sql, params, (err, row) => (err ? reject(err) : resolve(row || null)));
   });
 }
 
 function all(sql, params = []) {
   return new Promise((resolve, reject) => {
-    db.all(sql, params, (err, rows) => {
-      if (err) {
-        reject(err);
-        return;
-      }
-      resolve(rows || []);
-    });
+    db.all(sql, params, (err, rows) => (err ? reject(err) : resolve(rows || [])));
   });
 }
 
 async function initDb() {
   await run('PRAGMA foreign_keys = ON');
-
   await run(`
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -51,7 +35,6 @@ async function initDb() {
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )
   `);
-
   await run(`
     CREATE TABLE IF NOT EXISTS user_details (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -65,10 +48,4 @@ async function initDb() {
   `);
 }
 
-module.exports = {
-  db,
-  run,
-  get,
-  all,
-  initDb,
-};
+module.exports = { run, get, all, initDb };

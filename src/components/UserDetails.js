@@ -4,95 +4,60 @@ import { saveUserDetails } from '../services/api';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_REGEX = /^\d{10}$/;
-const MIN_NAME_LENGTH = 3;
 
 function UserDetails({ initialValues, onSaveUserDetails }) {
-  // Seed from saved values so navigating back doesn't clear the form.
-  const [fullName, setFullName] = useState(initialValues?.fullName || '');
-  const [email, setEmail] = useState(initialValues?.email || '');
-  const [phone, setPhone] = useState(initialValues?.phone || '');
-  const [touched, setTouched] = useState({
-    fullName: false,
-    email: false,
-    phone: false,
+  const navigate = useNavigate();
+  const [values, setValues] = useState({
+    fullName: initialValues?.fullName || '',
+    email: initialValues?.email || '',
+    phone: initialValues?.phone || '',
   });
+  const [touched, setTouched] = useState({});
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const navigate = useNavigate();
-
-  let fullNameError = '';
-  if (!fullName.trim()) {
-    fullNameError = 'Full Name is required.';
-  } else if (fullName.trim().length < MIN_NAME_LENGTH) {
-    fullNameError = `Full Name must be at least ${MIN_NAME_LENGTH} characters.`;
-  }
-
-  let emailError = '';
-  if (!email.trim()) {
-    emailError = 'Email is required.';
-  } else if (!EMAIL_REGEX.test(email.trim())) {
-    emailError = 'Enter a valid email address.';
-  }
-
-  let phoneError = '';
-  if (!phone.trim()) {
-    phoneError = 'Phone number is required.';
-  } else if (!PHONE_REGEX.test(phone.trim())) {
-    phoneError = 'Phone number must be exactly 10 digits.';
-  }
-
+  const fullNameError = !values.fullName.trim()
+    ? 'Full Name is required.'
+    : values.fullName.trim().length < 3
+    ? 'Full Name must be at least 3 characters.'
+    : '';
+  const emailError = !values.email.trim()
+    ? 'Email is required.'
+    : !EMAIL_REGEX.test(values.email.trim())
+    ? 'Enter a valid email address.'
+    : '';
+  const phoneError = !values.phone.trim()
+    ? 'Phone number is required.'
+    : !PHONE_REGEX.test(values.phone.trim())
+    ? 'Phone number must be exactly 10 digits.'
+    : '';
   const isFormValid = !fullNameError && !emailError && !phoneError;
 
-  const handleFullNameChange = (event) => {
-    setFullName(event.target.value);
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setValues((prev) => ({ ...prev, [name]: value }));
+    setTouched((prev) => ({ ...prev, [name]: true }));
     setSubmitError('');
-    if (!touched.fullName) {
-      setTouched((prev) => ({ ...prev, fullName: true }));
-    }
   };
 
-  const handleEmailChange = (event) => {
-    setEmail(event.target.value);
-    setSubmitError('');
-    if (!touched.email) {
-      setTouched((prev) => ({ ...prev, email: true }));
-    }
+  const handleBlur = (e) => {
+    setTouched((prev) => ({ ...prev, [e.target.name]: true }));
   };
 
-  const handlePhoneChange = (event) => {
-    setPhone(event.target.value);
-    setSubmitError('');
-    if (!touched.phone) {
-      setTouched((prev) => ({ ...prev, phone: true }));
-    }
-  };
-
-  const handleBlur = (field) => () => {
-    setTouched((prev) => ({ ...prev, [field]: true }));
-  };
-
-  const handleSubmit = async (event) => {
-    event.preventDefault();
+  const handleSubmit = async (e) => {
+    e.preventDefault();
     setTouched({ fullName: true, email: true, phone: true });
-
-    if (!isFormValid || submitting) {
-      return;
-    }
+    if (!isFormValid || submitting) return;
 
     setSubmitting(true);
     setSubmitError('');
-
     try {
-      const response = await saveUserDetails({
-        fullName: fullName.trim(),
-        email: email.trim(),
-        phone: phone.trim(),
+      const res = await saveUserDetails({
+        fullName: values.fullName.trim(),
+        email: values.email.trim(),
+        phone: values.phone.trim(),
       });
-
-      if (onSaveUserDetails) {
-        onSaveUserDetails(response.details);
-      }
+      onSaveUserDetails(res.details);
       navigate('/welcome');
     } catch (err) {
       setSubmitError(err?.response?.data?.message || 'Failed to save user details.');
@@ -110,57 +75,48 @@ function UserDetails({ initialValues, onSaveUserDetails }) {
 
       <form onSubmit={handleSubmit} noValidate>
         <div className="form-group">
-          <label className="form-label" htmlFor="user-full-name">
-            Full Name
-          </label>
+          <label className="form-label" htmlFor="user-full-name">Full Name</label>
           <input
             id="user-full-name"
+            name="fullName"
             type="text"
             className={`form-input ${touched.fullName && fullNameError ? 'form-input-error' : ''}`}
-            value={fullName}
-            onChange={handleFullNameChange}
-            onBlur={handleBlur('fullName')}
+            value={values.fullName}
+            onChange={handleChange}
+            onBlur={handleBlur}
             placeholder="Test Rathore"
           />
-          {touched.fullName && fullNameError && (
-            <p className="error-text">{fullNameError}</p>
-          )}
+          {touched.fullName && fullNameError && <p className="error-text">{fullNameError}</p>}
         </div>
 
         <div className="form-group">
-          <label className="form-label" htmlFor="user-email">
-            Email
-          </label>
+          <label className="form-label" htmlFor="user-email">Email</label>
           <input
             id="user-email"
+            name="email"
             type="email"
             className={`form-input ${touched.email && emailError ? 'form-input-error' : ''}`}
-            value={email}
-            onChange={handleEmailChange}
-            onBlur={handleBlur('email')}
+            value={values.email}
+            onChange={handleChange}
+            onBlur={handleBlur}
             placeholder="rathore@gmail.com"
           />
-          {touched.email && emailError && (
-            <p className="error-text">{emailError}</p>
-          )}
+          {touched.email && emailError && <p className="error-text">{emailError}</p>}
         </div>
 
         <div className="form-group">
-          <label className="form-label" htmlFor="user-phone">
-            Phone
-          </label>
+          <label className="form-label" htmlFor="user-phone">Phone</label>
           <input
             id="user-phone"
+            name="phone"
             type="tel"
             className={`form-input ${touched.phone && phoneError ? 'form-input-error' : ''}`}
-            value={phone}
-            onChange={handlePhoneChange}
-            onBlur={handleBlur('phone')}
+            value={values.phone}
+            onChange={handleChange}
+            onBlur={handleBlur}
             placeholder="9876543210"
           />
-          {touched.phone && phoneError && (
-            <p className="error-text">{phoneError}</p>
-          )}
+          {touched.phone && phoneError && <p className="error-text">{phoneError}</p>}
         </div>
 
         <button type="submit" className="btn btn-auto" disabled={!isFormValid || submitting}>
