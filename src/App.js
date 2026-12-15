@@ -1,14 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import Login from './components/Login';
+import Register from './components/Register';
 import UserDetails from './components/UserDetails';
 import Welcome from './components/Welcome';
 import ThankYou from './components/ThankYou';
-
-const FLOW_STORAGE_KEY = 'fe_casestudy_flow';
+import {
+  FLOW_STORAGE_KEY,
+  getCurrentUser,
+  setUnauthorizedHandler,
+} from './services/api';
 
 const INITIAL_FLOW_STATE = {
-  isAuthenticated: false,
+  token: '',
+  authUser: null,
   userDetails: null,
   welcomeCompleted: false,
 };
@@ -21,8 +26,17 @@ function loadFlowState() {
     }
 
     const parsed = JSON.parse(raw);
+    const token = typeof parsed?.token === 'string' ? parsed.token : '';
+    const authUser =
+      parsed?.authUser && typeof parsed.authUser === 'object' ? parsed.authUser : null;
+
+    if (!token || !authUser) {
+      return INITIAL_FLOW_STATE;
+    }
+
     return {
-      isAuthenticated: Boolean(parsed?.isAuthenticated),
+      token,
+      authUser,
       userDetails:
         parsed?.userDetails && typeof parsed.userDetails === 'object'
           ? parsed.userDetails
@@ -35,7 +49,7 @@ function loadFlowState() {
 }
 
 function getFallbackRoute(flowState) {
-  if (!flowState.isAuthenticated) {
+  if (!flowState.token || !flowState.authUser) {
     return '/login';
   }
   if (!flowState.userDetails) {
@@ -56,14 +70,17 @@ function StepGuard({ isAllowed, redirectTo, children }) {
 }
 
 // Shared page shell for authenticated routes so Logout stays pinned at the top-right corner.
-function AuthenticatedLayout({ onLogout, children }) {
+function AuthenticatedLayout({ authUser, onLogout, children }) {
   return (
     <div className="app-shell">
       <header className="app-header">
         <span className="app-brand">Front-End Case Study</span>
-        <button type="button" className="btn-logout" onClick={onLogout}>
-          Logout
-        </button>
+        <div className="header-actions">
+          {authUser?.email && <span className="header-user">{authUser.email}</span>}
+          <button type="button" className="btn-logout" onClick={onLogout}>
+            Logout
+          </button>
+        </div>
       </header>
       <main className="app-main">{children}</main>
     </div>
@@ -77,7 +94,7 @@ function App() {
   // Persist progress per tab so page refreshes don't drop the user back to /login.
   useEffect(() => {
     try {
-      if (flowState.isAuthenticated) {
+      if (flowState.token && flowState.authUser) {
         sessionStorage.setItem(FLOW_STORAGE_KEY, JSON.stringify(flowState));
       } else {
         sessionStorage.removeItem(FLOW_STORAGE_KEY);
@@ -87,16 +104,7 @@ function App() {
     }
   }, [flowState]);
 
-  const handleLoginSuccess = () => {
-    // Reset downstream progress when starting a new login session.
-    setFlowState({
-      isAuthenticated: true,
-      userDetails: null,
-      welcomeCompleted: false,
-    });
-  };
-
-  const handleLogout = () => {
+  const handleLogout = useCallback(() => {
     setFlowState(INITIAL_FLOW_STATE);
     try {
       sessionStorage.removeItem(FLOW_STORAGE_KEY);
@@ -104,6 +112,37 @@ function App() {
       // Ignore storage failures in restricted browser modes.
     }
     navigate('/login', { replace: true });
+  }, [navigate]);
+
+  useEffect(() => {
+    setUnauthorizedHandler(handleLogout);
+    return () => setUnauthorizedHandler(null);
+  }, [handleLogout]);
+
+  // Verify the persisted JWT on initial mount so expired or invalid tokens log out immediately.
+  useEffect(() => {
+    if (!flowState.token) {
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    getCurrentUser(controller.signal).catch(() => {
+      // 401 is handled by the Axios response interceptor.
+    });
+
+    return () => {
+      controller.abort();
+    };
+  }, [flowState.token]);
+
+  const handleLoginSuccess = ({ token, user }) => {
+    // Reset downstream progress when starting a new login session.
+    setFlowState({
+      token,
+      authUser: user,
+      userDetails: null,
+      welcomeCompleted: false,
+    });
   };
 
   const handleSaveUserDetails = (details) => {
@@ -121,7 +160,7 @@ function App() {
   };
 
   const fallbackRoute = getFallbackRoute(flowState);
-  const canAccessUserDetails = flowState.isAuthenticated;
+  const canAccessUserDetails = Boolean(flowState.token && flowState.authUser);
   const canAccessWelcome = canAccessUserDetails && Boolean(flowState.userDetails);
   const canAccessThankYou = canAccessWelcome && flowState.welcomeCompleted;
 
@@ -129,11 +168,12 @@ function App() {
     <Routes>
       <Route path="/" element={<Navigate to="/login" replace />} />
       <Route path="/login" element={<Login onLoginSuccess={handleLoginSuccess} />} />
+      <Route path="/register" element={<Register />} />
       <Route
         path="/user-details"
         element={
           <StepGuard isAllowed={canAccessUserDetails} redirectTo={fallbackRoute}>
-            <AuthenticatedLayout onLogout={handleLogout}>
+            <AuthenticatedLayout authUser={flowState.authUser} onLogout={handleLogout}>
               <UserDetails
                 initialValues={flowState.userDetails}
                 onSaveUserDetails={handleSaveUserDetails}
@@ -146,7 +186,7 @@ function App() {
         path="/welcome"
         element={
           <StepGuard isAllowed={canAccessWelcome} redirectTo={fallbackRoute}>
-            <AuthenticatedLayout onLogout={handleLogout}>
+            <AuthenticatedLayout authUser={flowState.authUser} onLogout={handleLogout}>
               <Welcome
                 userDetails={flowState.userDetails}
                 onCompleteWelcome={handleCompleteWelcome}
@@ -159,7 +199,7 @@ function App() {
         path="/thank-you"
         element={
           <StepGuard isAllowed={canAccessThankYou} redirectTo={fallbackRoute}>
-            <AuthenticatedLayout onLogout={handleLogout}>
+            <AuthenticatedLayout authUser={flowState.authUser} onLogout={handleLogout}>
               <ThankYou userDetails={flowState.userDetails} />
             </AuthenticatedLayout>
           </StepGuard>

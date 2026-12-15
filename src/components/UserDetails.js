@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { saveUserDetails } from '../services/api';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_REGEX = /^\d{10}$/;
@@ -15,6 +16,8 @@ function UserDetails({ initialValues, onSaveUserDetails }) {
     email: false,
     phone: false,
   });
+  const [submitError, setSubmitError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const navigate = useNavigate();
 
@@ -43,52 +46,67 @@ function UserDetails({ initialValues, onSaveUserDetails }) {
 
   const handleFullNameChange = (event) => {
     setFullName(event.target.value);
+    setSubmitError('');
     if (!touched.fullName) {
-      setTouched({ ...touched, fullName: true });
+      setTouched((prev) => ({ ...prev, fullName: true }));
     }
   };
 
   const handleEmailChange = (event) => {
     setEmail(event.target.value);
+    setSubmitError('');
     if (!touched.email) {
-      setTouched({ ...touched, email: true });
+      setTouched((prev) => ({ ...prev, email: true }));
     }
   };
 
   const handlePhoneChange = (event) => {
     setPhone(event.target.value);
+    setSubmitError('');
     if (!touched.phone) {
-      setTouched({ ...touched, phone: true });
+      setTouched((prev) => ({ ...prev, phone: true }));
     }
   };
 
   const handleBlur = (field) => () => {
-    setTouched({ ...touched, [field]: true });
+    setTouched((prev) => ({ ...prev, [field]: true }));
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     setTouched({ fullName: true, email: true, phone: true });
 
-    if (!isFormValid) {
+    if (!isFormValid || submitting) {
       return;
     }
 
-    if (onSaveUserDetails) {
-      onSaveUserDetails({
+    setSubmitting(true);
+    setSubmitError('');
+
+    try {
+      const response = await saveUserDetails({
         fullName: fullName.trim(),
         email: email.trim(),
         phone: phone.trim(),
       });
-    }
 
-    navigate('/welcome');
+      if (onSaveUserDetails) {
+        onSaveUserDetails(response.details);
+      }
+      navigate('/welcome');
+    } catch (err) {
+      setSubmitError(err?.response?.data?.message || 'Failed to save user details.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
     <div className="app-card">
       <h1 className="page-title">User Details</h1>
       <p className="page-subtitle">Please enter your details to continue.</p>
+
+      {submitError && <div className="form-error-banner">{submitError}</div>}
 
       <form onSubmit={handleSubmit} noValidate>
         <div className="form-group">
@@ -145,8 +163,8 @@ function UserDetails({ initialValues, onSaveUserDetails }) {
           )}
         </div>
 
-        <button type="submit" className="btn btn-auto" disabled={!isFormValid}>
-          Submit
+        <button type="submit" className="btn btn-auto" disabled={!isFormValid || submitting}>
+          {submitting ? 'Saving...' : 'Submit'}
         </button>
       </form>
     </div>

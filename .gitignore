@@ -1,5 +1,6 @@
 # dependencies
 /node_modules
+/server/node_modules
 
 # production
 /build
@@ -13,6 +14,11 @@
 .env.development.local
 .env.test.local
 .env.production.local
+/server/.env
+
+# local sqlite database
+/server/*.sqlite
+/server/*.sqlite3
 
 # logs
 npm-debug.log*

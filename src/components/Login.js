@@ -1,16 +1,20 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { loginUser } from '../services/api';
 
-const DEMO_EMAIL = 'rahul@gmail.com';
-const DEMO_PASSWORD = 'Password123';
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function Login({ onLoginSuccess }) {
-  const [email, setEmail] = useState('');
+  const location = useLocation();
+  const initialEmail = location.state?.email || '';
+  const noticeMessage = location.state?.message || '';
+
+  const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState('');
   // Delay showing field errors until the user edits or blurs an input.
   const [touched, setTouched] = useState({ email: false, password: false });
   const [authError, setAuthError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const navigate = useNavigate();
 
@@ -32,7 +36,7 @@ function Login({ onLoginSuccess }) {
     setEmail(event.target.value);
     setAuthError('');
     if (!touched.email) {
-      setTouched({ ...touched, email: true });
+      setTouched((prev) => ({ ...prev, email: true }));
     }
   };
 
@@ -40,30 +44,35 @@ function Login({ onLoginSuccess }) {
     setPassword(event.target.value);
     setAuthError('');
     if (!touched.password) {
-      setTouched({ ...touched, password: true });
+      setTouched((prev) => ({ ...prev, password: true }));
     }
   };
 
   const handleBlur = (field) => () => {
-    setTouched({ ...touched, [field]: true });
+    setTouched((prev) => ({ ...prev, [field]: true }));
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     setTouched({ email: true, password: true });
 
-    if (!isFormValid) {
+    if (!isFormValid || submitting) {
       return;
     }
 
-    // Trim email only so accidental spaces in password don't silently pass.
-    if (email.trim() === DEMO_EMAIL && password === DEMO_PASSWORD) {
+    setSubmitting(true);
+    setAuthError('');
+
+    try {
+      const data = await loginUser({ email: email.trim(), password });
       if (onLoginSuccess) {
-        onLoginSuccess();
+        onLoginSuccess({ token: data.token, user: data.user });
       }
       navigate('/user-details');
-    } else {
-      setAuthError('Invalid email or password. Use the demo credentials above.');
+    } catch (err) {
+      setAuthError(err?.response?.data?.message || 'Unable to sign in. Please try again.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -73,11 +82,9 @@ function Login({ onLoginSuccess }) {
         <h1 className="page-title">Login</h1>
         <p className="page-subtitle">Sign in to continue to user details.</p>
 
-        {/* <div className="demo-hint">
-          <strong>Demo Credentials:</strong>
-          <div>Email: {DEMO_EMAIL}</div>
-          <div>Password: {DEMO_PASSWORD}</div>
-        </div> */}
+        {noticeMessage && !authError && (
+          <div className="form-success-banner">{noticeMessage}</div>
+        )}
 
         {authError && <div className="form-error-banner">{authError}</div>}
 
@@ -94,7 +101,7 @@ function Login({ onLoginSuccess }) {
               value={email}
               onChange={handleEmailChange}
               onBlur={handleBlur('email')}
-              placeholder="rahul@gmail.com"
+              placeholder="you@example.com"
             />
             {touched.email && emailError && (
               <p className="error-text">{emailError}</p>
@@ -119,10 +126,14 @@ function Login({ onLoginSuccess }) {
             )}
           </div>
 
-          <button type="submit" className="btn" disabled={!isFormValid}>
-            Login
+          <button type="submit" className="btn" disabled={!isFormValid || submitting}>
+            {submitting ? 'Logging in...' : 'Login'}
           </button>
         </form>
+
+        <p className="auth-switch">
+          Don&apos;t have an account? <Link to="/register">Register</Link>
+        </p>
       </div>
     </div>
   );
