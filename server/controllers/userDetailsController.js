@@ -1,22 +1,20 @@
 const userDetailsModel = require('../models/userDetailsModel');
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_REGEX = /^\d{10}$/;
 
 async function createDetails(req, res, next) {
   try {
     const fullName = String(req.body?.fullName || '').trim();
-    const email = String(req.body?.email || '').trim();
     const phone = String(req.body?.phone || '').trim();
 
-    if (fullName.length < 3 || !EMAIL_REGEX.test(email) || !PHONE_REGEX.test(phone)) {
-      return res.status(400).json({ message: 'Please provide valid name, email, and 10-digit phone.' });
+    if (fullName.length < 3 || !PHONE_REGEX.test(phone)) {
+      return res.status(400).json({ message: 'Please provide a valid name and 10-digit phone.' });
     }
 
     const details = await userDetailsModel.create({
       userId: req.user.userId,
       fullName,
-      email,
+      email: req.user.email,
       phone,
     });
     return res.status(201).json({ details });

@@ -2,14 +2,12 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { saveUserDetails } from '../services/api';
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_REGEX = /^\d{10}$/;
 
 function UserDetails({ initialValues, onSaveUserDetails }) {
   const navigate = useNavigate();
   const [values, setValues] = useState({
     fullName: initialValues?.fullName || '',
-    email: initialValues?.email || '',
     phone: initialValues?.phone || '',
   });
   const [touched, setTouched] = useState({});
@@ -21,17 +19,12 @@ function UserDetails({ initialValues, onSaveUserDetails }) {
     : values.fullName.trim().length < 3
     ? 'Full Name must be at least 3 characters.'
     : '';
-  const emailError = !values.email.trim()
-    ? 'Email is required.'
-    : !EMAIL_REGEX.test(values.email.trim())
-    ? 'Enter a valid email address.'
-    : '';
   const phoneError = !values.phone.trim()
     ? 'Phone number is required.'
     : !PHONE_REGEX.test(values.phone.trim())
     ? 'Phone number must be exactly 10 digits.'
     : '';
-  const isFormValid = !fullNameError && !emailError && !phoneError;
+  const isFormValid = !fullNameError && !phoneError;
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -46,7 +39,7 @@ function UserDetails({ initialValues, onSaveUserDetails }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setTouched({ fullName: true, email: true, phone: true });
+    setTouched({ fullName: true, phone: true });
     if (!isFormValid || submitting) return;
 
     setSubmitting(true);
@@ -54,7 +47,6 @@ function UserDetails({ initialValues, onSaveUserDetails }) {
     try {
       const res = await saveUserDetails({
         fullName: values.fullName.trim(),
-        email: values.email.trim(),
         phone: values.phone.trim(),
       });
       onSaveUserDetails(res.details);
@@ -84,24 +76,9 @@ function UserDetails({ initialValues, onSaveUserDetails }) {
             value={values.fullName}
             onChange={handleChange}
             onBlur={handleBlur}
-            placeholder="Test Rathore"
+            placeholder="Praphool Rathore"
           />
           {touched.fullName && fullNameError && <p className="error-text">{fullNameError}</p>}
-        </div>
-
-        <div className="form-group">
-          <label className="form-label" htmlFor="user-email">Email</label>
-          <input
-            id="user-email"
-            name="email"
-            type="email"
-            className={`form-input ${touched.email && emailError ? 'form-input-error' : ''}`}
-            value={values.email}
-            onChange={handleChange}
-            onBlur={handleBlur}
-            placeholder="rathore@gmail.com"
-          />
-          {touched.email && emailError && <p className="error-text">{emailError}</p>}
         </div>
 
         <div className="form-group">
